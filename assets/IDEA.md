@@ -1,0 +1,1 @@
+We need to collect previus data of stock trade market and train a prediction model for predicting the future orices on the testing set.
