@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -12,7 +12,7 @@ class ConfigError(ValueError):
     """Raised when the pipeline config is invalid."""
 
 
-@dataclass(slots=True)
+@dataclass
 class PipelineConfig:
     tickers: list[str]
     start_date: str
@@ -49,13 +49,13 @@ class PipelineConfig:
             raise ConfigError(f"{field_name} must be an ISO date string (YYYY-MM-DD).") from exc
 
 
-@dataclass(slots=True)
+@dataclass
 class LoadedConfig:
     config: PipelineConfig
-    raw: dict[str, Any] = field(repr=False)
+    raw: dict[str, Any]
 
 
-def load_pipeline_config(path: str | Path) -> PipelineConfig:
+def load_pipeline_config(path: "str | Path") -> PipelineConfig:
     config_path = Path(path)
     if not config_path.exists():
         raise ConfigError(f"Config file not found: {config_path}")

@@ -13,12 +13,12 @@ from sklearn.preprocessing import OneHotEncoder
 from .evaluation import evaluate_predictions
 
 
-@dataclass(slots=True)
+@dataclass
 class ModelResult:
     model_name: str
     metrics: pd.DataFrame
     predictions: pd.DataFrame
-    estimator: Any | None = None
+    estimator: Any = None
 
 
 def _build_feature_columns(frame: pd.DataFrame) -> tuple[list[str], list[str]]:
@@ -28,7 +28,11 @@ def _build_feature_columns(frame: pd.DataFrame) -> tuple[list[str], list[str]]:
     return categorical, numeric
 
 
-def _build_random_forest_model(numeric_features: list[str], categorical_features: list[str], random_state: int) -> Pipeline:
+def _build_random_forest_model(
+    numeric_features: list[str],
+    categorical_features: list[str],
+    random_state: int,
+) -> Pipeline:
     preprocessor = ColumnTransformer(
         transformers=[
             ("categorical", OneHotEncoder(handle_unknown="ignore", sparse_output=False), categorical_features),
@@ -64,7 +68,11 @@ def train_models(
     baseline_frame = _build_prediction_frame(test_frame, baseline_predictions)
     baseline_metrics = evaluate_predictions(baseline_frame)
 
-    advanced_model = _build_random_forest_model(numeric_features=numeric_features, categorical_features=categorical_features, random_state=random_state)
+    advanced_model = _build_random_forest_model(
+        numeric_features=numeric_features,
+        categorical_features=categorical_features,
+        random_state=random_state,
+    )
     advanced_model.fit(fit_frame[feature_columns], fit_frame["target_next_close"])
     advanced_predictions = pd.Series(advanced_model.predict(test_frame[feature_columns]), index=test_frame.index)
     advanced_frame = _build_prediction_frame(test_frame, advanced_predictions)
@@ -72,5 +80,10 @@ def train_models(
 
     return [
         ModelResult(model_name="baseline", metrics=baseline_metrics, predictions=baseline_frame),
-        ModelResult(model_name="random_forest", metrics=advanced_metrics, predictions=advanced_frame, estimator=advanced_model),
+        ModelResult(
+            model_name="random_forest",
+            metrics=advanced_metrics,
+            predictions=advanced_frame,
+            estimator=advanced_model,
+        ),
     ]

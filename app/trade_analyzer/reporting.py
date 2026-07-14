@@ -11,7 +11,7 @@ from .data import QualityReport
 from .models import ModelResult
 
 
-@dataclass(slots=True)
+@dataclass
 class ReportPaths:
     markdown: Path
     metrics_csv: Path
@@ -64,8 +64,8 @@ def build_markdown_report(
 
     quality_rows = pd.DataFrame(
         [
-            {"field": "start_date", "value": quality_report.start_date or "n/a"},
-            {"field": "end_date", "value": quality_report.end_date or "n/a"},
+            {"field": "start_date", "value": quality_report.start_date},
+            {"field": "end_date", "value": quality_report.end_date},
             {"field": "tickers", "value": ", ".join(quality_report.tickers)},
         ]
     )
@@ -86,14 +86,14 @@ def build_markdown_report(
             _render_markdown_table(comparison_frame),
             "",
             "## Primary Model Metrics",
-            primary_metrics.reset_index().rename(columns={"index": "ticker"}).to_string(index=False),
+            _render_markdown_table(primary_metrics.reset_index()),
             "",
         ]
     )
 
 
 def export_run_reports(
-    run_dir: str | Path,
+    run_dir: "str | Path",
     config: PipelineConfig,
     quality_report: QualityReport,
     model_results: list[ModelResult],

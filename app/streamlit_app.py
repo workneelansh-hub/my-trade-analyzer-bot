@@ -49,7 +49,7 @@ if run_button:
     except Exception as exc:  # noqa: BLE001
         st.error(f"Run failed: {exc}")
 
-latest_run: PipelineRun | None = st.session_state.get("latest_run")
+latest_run = st.session_state.get("latest_run")
 
 if latest_run is None:
     st.subheader("Ready to run")

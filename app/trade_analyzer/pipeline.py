@@ -3,7 +3,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
-from typing import Literal
 
 import numpy as np
 import pandas as pd
@@ -15,10 +14,7 @@ from .models import ModelResult, train_models
 from .reporting import build_model_comparison_frame, export_run_reports
 
 
-DownloadMode = Literal["yfinance", "fixture"]
-
-
-@dataclass(slots=True)
+@dataclass
 class PipelineRun:
     config: PipelineConfig
     run_dir: Path
@@ -34,7 +30,7 @@ class PipelineRun:
     test_frame: pd.DataFrame
 
 
-def _create_run_dir(output_dir: str | Path) -> Path:
+def _create_run_dir(output_dir: "str | Path") -> Path:
     base = Path(output_dir)
     base.mkdir(parents=True, exist_ok=True)
     run_id = datetime.utcnow().strftime("%Y%m%dT%H%M%SZ")
@@ -48,7 +44,7 @@ def _build_fixture_market_data(config: PipelineConfig) -> MarketDataBundle:
     if len(dates) < 10:
         dates = pd.bdate_range(config.start_date, periods=10)
 
-    rows: list[dict[str, object]] = []
+    rows = []
     rng = np.random.default_rng(config.random_state)
     for ticker_index, ticker in enumerate(config.tickers):
         base_price = 100 + ticker_index * 50
@@ -57,16 +53,13 @@ def _build_fixture_market_data(config: PipelineConfig) -> MarketDataBundle:
         close = base_price + drift * (0.7 + ticker_index * 0.1) + noise
         for position, date in enumerate(dates):
             close_value = float(close[position])
-            open_value = close_value - 0.4
-            high_value = close_value + 0.8
-            low_value = close_value - 0.9
             rows.append(
                 {
                     "ticker": ticker,
                     "date": date,
-                    "open": open_value,
-                    "high": high_value,
-                    "low": low_value,
+                    "open": close_value - 0.4,
+                    "high": close_value + 0.8,
+                    "low": close_value - 0.9,
                     "close": close_value,
                     "adj_close": close_value,
                     "volume": 100000 + ticker_index * 5000 + position * 2000,
@@ -78,7 +71,7 @@ def _build_fixture_market_data(config: PipelineConfig) -> MarketDataBundle:
     return MarketDataBundle(frame=cleaned, quality_report=quality, cache_paths={})
 
 
-def run_pipeline(config: PipelineConfig, download_mode: DownloadMode = "yfinance") -> PipelineRun:
+def run_pipeline(config: PipelineConfig, download_mode: str = "yfinance") -> PipelineRun:
     run_dir = _create_run_dir(config.output_dir)
     raw_dir = run_dir / "raw"
     raw_dir.mkdir(parents=True, exist_ok=True)

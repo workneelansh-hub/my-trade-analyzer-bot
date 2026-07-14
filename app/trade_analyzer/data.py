@@ -8,33 +8,29 @@ import pandas as pd
 import yfinance as yf
 
 
-REQUIRED_COLUMNS = ["ticker", "date", "open", "high", "low", "close", "volume"]
-OPTIONAL_COLUMNS = ["adj_close"]
-
-
 class DataDownloadError(RuntimeError):
     """Raised when market data cannot be downloaded."""
 
 
-@dataclass(slots=True)
+@dataclass
 class QualityReport:
     row_count: int
     ticker_count: int
     duplicate_rows: int
     missing_value_cells: int
-    start_date: str | None
-    end_date: str | None
+    start_date: str
+    end_date: str
     tickers: list[str]
 
 
-@dataclass(slots=True)
+@dataclass
 class MarketDataBundle:
     frame: pd.DataFrame
     quality_report: QualityReport
     cache_paths: dict[str, Path]
 
 
-def load_market_frame(path: str | Path) -> pd.DataFrame:
+def load_market_frame(path: "str | Path") -> pd.DataFrame:
     frame = pd.read_csv(path)
     return normalize_market_frame(frame)
 
@@ -77,13 +73,16 @@ def validate_market_frame(frame: pd.DataFrame) -> tuple[pd.DataFrame, QualityRep
     missing_value_cells = int(deduped[["open", "high", "low", "close", "volume"]].isna().sum().sum())
     cleaned = deduped.dropna(subset=["open", "high", "low", "close", "volume"]).reset_index(drop=True)
 
+    if cleaned.empty:
+        raise ValueError("No usable market data after validation.")
+
     quality = QualityReport(
         row_count=int(len(cleaned)),
         ticker_count=int(cleaned["ticker"].nunique()),
         duplicate_rows=duplicate_rows,
         missing_value_cells=missing_value_cells,
-        start_date=cleaned["date"].min().date().isoformat() if not cleaned.empty else None,
-        end_date=cleaned["date"].max().date().isoformat() if not cleaned.empty else None,
+        start_date=cleaned["date"].min().date().isoformat(),
+        end_date=cleaned["date"].max().date().isoformat(),
         tickers=sorted(cleaned["ticker"].unique().tolist()),
     )
     return cleaned, quality
@@ -113,7 +112,7 @@ def download_market_data(
     tickers: Iterable[str],
     start_date: str,
     end_date: str,
-    cache_dir: str | Path,
+    cache_dir: "str | Path",
 ) -> MarketDataBundle:
     cache_root = Path(cache_dir)
     cache_root.mkdir(parents=True, exist_ok=True)
@@ -121,8 +120,9 @@ def download_market_data(
     frames: list[pd.DataFrame] = []
     cache_paths: dict[str, Path] = {}
     for ticker in tickers:
-        cache_path = cache_root / f"{ticker.upper()}.csv"
-        cache_paths[ticker.upper()] = cache_path
+        ticker = ticker.upper()
+        cache_path = cache_root / f"{ticker}.csv"
+        cache_paths[ticker] = cache_path
         if cache_path.exists() and cache_path.stat().st_size > 0:
             frame = load_market_frame(cache_path)
         else:

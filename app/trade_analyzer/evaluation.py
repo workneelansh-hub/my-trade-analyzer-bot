@@ -10,7 +10,7 @@ def evaluate_predictions(frame: pd.DataFrame) -> pd.DataFrame:
     if missing:
         raise ValueError(f"Prediction frame missing columns: {sorted(missing)}")
 
-    rows: list[dict[str, float | str | int]] = []
+    rows = []
     for ticker, ticker_frame in frame.groupby("ticker"):
         y_true = ticker_frame["target_next_close"].astype(float)
         y_pred = ticker_frame["prediction"].astype(float)
