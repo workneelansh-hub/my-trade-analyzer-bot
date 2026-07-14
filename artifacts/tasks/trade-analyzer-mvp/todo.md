@@ -1,0 +1,5 @@
+- [ ] T001 Add scaffolding and dependency files
+- [ ] T002 Implement config, data download, and quality validation
+- [ ] T003 Implement feature engineering, model training, and evaluation
+- [ ] T004 Export reports and build the Streamlit dashboard
+- [ ] T005 Validate with tests and browser preview
